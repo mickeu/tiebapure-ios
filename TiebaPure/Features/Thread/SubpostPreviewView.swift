@@ -6,19 +6,22 @@ struct SubpostPreviewView: View {
     let threadAuthorID: Int64?
     let onOpenAll: (() -> Void)?
     let onOpenUser: ((UserSummary) -> Void)?
+    let onReply: ((Subpost) -> Void)?
 
     init(
         subposts: [Subpost],
         totalCount: Int,
         threadAuthorID: Int64?,
         onOpenAll: (() -> Void)? = nil,
-        onOpenUser: ((UserSummary) -> Void)? = nil
+        onOpenUser: ((UserSummary) -> Void)? = nil,
+        onReply: ((Subpost) -> Void)? = nil
     ) {
         self.subposts = Array(subposts.prefix(3))
         self.totalCount = totalCount
         self.threadAuthorID = threadAuthorID
         self.onOpenAll = onOpenAll
         self.onOpenUser = onOpenUser
+        self.onReply = onReply
     }
 
     var body: some View {
@@ -26,12 +29,41 @@ struct SubpostPreviewView: View {
             VStack(alignment: .leading, spacing: SubpostPreviewLayout.openAllTopSpacing) {
                 VStack(alignment: .leading, spacing: SubpostPreviewLayout.rowSpacing) {
                     ForEach(subposts) { subpost in
-                        SubpostInlineRow(
-                            subpost: subpost,
-                            threadAuthorID: threadAuthorID,
-                            lineLimit: ThreadContentDisplayPolicy.detailLineLimit,
-                            onOpenUser: onOpenUser
-                        )
+                        HStack(alignment: .firstTextBaseline, spacing: TiebaPureTheme.Spacing.xs) {
+                            SubpostInlineRow(
+                                subpost: subpost,
+                                threadAuthorID: threadAuthorID,
+                                lineLimit: ThreadContentDisplayPolicy.detailLineLimit,
+                                onOpenUser: onOpenUser
+                            )
+
+                            if let onReply {
+                                Button {
+                                    onReply(subpost)
+                                } label: {
+                                    Label("回复", systemImage: "bubble.left")
+                                        .labelStyle(.titleAndIcon)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                        .frame(
+                                            minWidth: SubpostPreviewLayout.rowReplyMinWidth,
+                                            minHeight: SubpostPreviewLayout.rowReplyVisualMinHeight,
+                                            alignment: .trailing
+                                        )
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .contentShape(
+                                    .interaction,
+                                    Rectangle().inset(by: -SubpostPreviewLayout.rowReplyHitExpansion)
+                                )
+                                .accessibilityLabel("回复用户\(subpost.author.displayNameResolved)")
+                                .accessibilityHint("打开回复编辑器")
+                                .accessibilityIdentifier("thread-subpost-preview-reply-\(subpost.id)")
+                            }
+                        }
                     }
                 }
 
@@ -80,6 +112,10 @@ enum SubpostPreviewLayout {
     static let openAllVisualMinHeight: CGFloat = 30
     static let openAllHitHeight: CGFloat = 36
     static let openAllHitExpansion = (openAllHitHeight - openAllVisualMinHeight) / 2
+    static let rowReplyMinWidth: CGFloat = 46
+    static let rowReplyVisualMinHeight: CGFloat = 22
+    static let rowReplyHitHeight: CGFloat = 34
+    static let rowReplyHitExpansion = (rowReplyHitHeight - rowReplyVisualMinHeight) / 2
 }
 
 struct SubpostInlineRow: View {

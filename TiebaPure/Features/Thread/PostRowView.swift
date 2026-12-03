@@ -12,6 +12,7 @@ struct PostRowView: View {
     let isLikeUpdating: Bool
     let onToggleLike: (() -> Void)?
     let onReply: (() -> Void)?
+    let onReplySubpost: ((Subpost) -> Void)?
 
     init(
         post: Post,
@@ -22,7 +23,8 @@ struct PostRowView: View {
         onOpenUser: ((UserSummary) -> Void)? = nil,
         isLikeUpdating: Bool = false,
         onToggleLike: (() -> Void)? = nil,
-        onReply: (() -> Void)? = nil
+        onReply: (() -> Void)? = nil,
+        onReplySubpost: ((Subpost) -> Void)? = nil
     ) {
         self.post = post
         self.threadTitle = threadTitle
@@ -33,6 +35,7 @@ struct PostRowView: View {
         self.isLikeUpdating = isLikeUpdating
         self.onToggleLike = onToggleLike
         self.onReply = onReply
+        self.onReplySubpost = onReplySubpost
     }
 
     var body: some View {
@@ -112,7 +115,8 @@ struct PostRowView: View {
                             totalCount: post.subpostCount,
                             threadAuthorID: threadAuthorID,
                             onOpenAll: onOpenSubposts.map { open in { open(post) } },
-                            onOpenUser: onOpenUser
+                            onOpenUser: onOpenUser,
+                            onReply: onReplySubpost
                         )
                     }
                 }
@@ -138,6 +142,7 @@ extension PostRowView: Equatable {
             && (lhs.onOpenUser != nil) == (rhs.onOpenUser != nil)
             && (lhs.onToggleLike != nil) == (rhs.onToggleLike != nil)
             && (lhs.onReply != nil) == (rhs.onReply != nil)
+            && (lhs.onReplySubpost != nil) == (rhs.onReplySubpost != nil)
     }
 }
 

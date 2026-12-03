@@ -575,6 +575,9 @@ struct ThreadDetailView: View {
                         : nil,
                     onReply: contentSubmissionSettingsStore.repliesEnabled && mainPost.id > 0
                         ? { openReplyComposer(for: mainPost) }
+                        : nil,
+                    onReplySubpost: contentSubmissionSettingsStore.repliesEnabled
+                        ? { openSubpostReplyComposer($0, parentPost: mainPost) }
                         : nil
                 )
                 .equatable()
@@ -648,6 +651,9 @@ struct ThreadDetailView: View {
                         : nil,
                     onReply: contentSubmissionSettingsStore.repliesEnabled
                         ? { openReplyComposer(for: post) }
+                        : nil,
+                    onReplySubpost: contentSubmissionSettingsStore.repliesEnabled
+                        ? { openSubpostReplyComposer($0, parentPost: post) }
                         : nil
                 )
                 .equatable()
@@ -1076,6 +1082,34 @@ struct ThreadDetailView: View {
         cancelContentNavigation()
         composerRoute = ContentComposerRoute(
             target: .postReply(thread: page.thread, forum: resolvedForum, post: post)
+        )
+    }
+
+    private func openSubpostReplyComposer(_ subpost: Subpost, parentPost: Post) {
+        guard contentSubmissionSettingsStore.repliesEnabled else {
+            contentActionError = "请先在设置中开启“允许回帖”。"
+            return
+        }
+        guard account != nil else {
+            contentActionError = "登录后才能回复用户。"
+            return
+        }
+        guard let page = threadPage else {
+            contentActionError = "帖子信息尚未加载完成。"
+            return
+        }
+        guard let resolvedForum = resolvedForum(for: page) else {
+            contentActionError = "贴吧信息尚未加载完成。"
+            return
+        }
+        cancelContentNavigation()
+        composerRoute = ContentComposerRoute(
+            target: .subpostReply(
+                thread: page.thread,
+                forum: resolvedForum,
+                parentPost: parentPost,
+                subpost: subpost
+            )
         )
     }
 
