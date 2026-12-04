@@ -115,7 +115,7 @@ private struct NativeNavigationPopGestureControl: UIViewControllerRepresentable 
                 navigationController.interactivePopGestureRecognizer?.isEnabled = previousEdgeGestureState
             }
             if #available(iOS 26.0, *), let previousContentGestureState {
-                navigationController.interactiveContentPopGestureRecognizer?.isEnabled = previousContentGestureState
+                navigationController.tiebaPureContentPopGestureRecognizer?.isEnabled = previousContentGestureState
             }
             controlledNavigationController = nil
             previousEdgeGestureState = nil
@@ -136,12 +136,12 @@ private struct NativeNavigationPopGestureControl: UIViewControllerRepresentable 
                     .interactivePopGestureRecognizer?.isEnabled
                 if #available(iOS 26.0, *) {
                     previousContentGestureState = navigationController
-                        .interactiveContentPopGestureRecognizer?.isEnabled
+                        .tiebaPureContentPopGestureRecognizer?.isEnabled
                 }
             }
             navigationController.interactivePopGestureRecognizer?.isEnabled = false
             if #available(iOS 26.0, *) {
-                navigationController.interactiveContentPopGestureRecognizer?.isEnabled = false
+                navigationController.tiebaPureContentPopGestureRecognizer?.isEnabled = false
             }
             updateDiagnostics(using: navigationController)
         }
@@ -221,5 +221,16 @@ enum PullRefreshHaptics {
 
     static func triggerReady() {
         generator.impactOccurred(intensity: 0.8)
+    }
+}
+
+private extension UINavigationController {
+    // interactiveContentPopGestureRecognizer 只在 iOS 26 SDK（Xcode 26）里声明。
+    // 用动态消息发送取同一属性，好让这份源码也能在 Xcode 16 上编译；iOS 26 之前返回 nil。
+    var tiebaPureContentPopGestureRecognizer: UIGestureRecognizer? {
+        let selector = NSSelectorFromString("interactiveContentPopGestureRecognizer")
+        guard responds(to: selector),
+              let value = perform(selector)?.takeUnretainedValue() else { return nil }
+        return value as? UIGestureRecognizer
     }
 }
